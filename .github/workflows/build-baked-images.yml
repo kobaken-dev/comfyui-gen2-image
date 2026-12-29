@@ -1,0 +1,95 @@
+name: build-baked-images
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "runtime/**"
+      - "bake.py"
+      - "minimax-h3/**"
+      - "krea2/**"
+      - ".github/workflows/build-baked-images.yml"
+
+jobs:
+  runtime:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: ./runtime
+          push: true
+          tags: ghcr.io/${{ github.repository_owner }}/comfy-runtime:latest
+
+  bake:
+    needs: runtime
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: minimax-h3
+            spec: minimax-h3/spec.json
+          - name: krea2-studio
+            spec: krea2/spec.json
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free disk space
+        uses: jlumbroso/free-disk-space@v1.3.1
+        with:
+          tool-cache: true
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: true
+          docker-images: true
+          swap-storage: true
+      - name: Install crane and hf
+        run: |
+          curl -sL https://github.com/google/go-containerregistry/releases/download/v0.20.2/go-containerregistry_Linux_x86_64.tar.gz | tar -xz crane
+          sudo mv crane /usr/local/bin/
+          crane version
+          pip install --quiet huggingface_hub hf_transfer
+          df -h /
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Bake model layers
+        env:
+          HF_XET_HIGH_PERFORMANCE: "1"
+        run: |
+          python3 bake.py \
+            ghcr.io/${{ github.repository_owner }}/comfy-runtime:latest \
+            ghcr.io/${{ github.repository_owner }}/${{ matrix.name }}:latest \
+            ${{ matrix.spec }}
+      - name: Report compressed size and digest
+        run: |
+          IMG=ghcr.io/${{ github.repository_owner }}/${{ matrix.name }}:latest
+          crane digest $IMG
+          crane manifest $IMG > /tmp/manifest.json
+          python3 - <<'PY'
+          import json
+          d = json.load(open("/tmp/manifest.json"))
+          total = sum(l["size"] for l in d["layers"])
+          print(f"LAYERS {len(d['layers'])} COMPRESSED_TOTAL {total} ({total/1e9:.2f} GB)")
+          assert total <= 35_000_000_000, "over Salad 35GB limit"
+          PY
+      - name: Try to make package public
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh api -X PATCH /user/packages/container/${{ matrix.name }} -f visibility=public || true
