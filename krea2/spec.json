@@ -1,0 +1,5 @@
+[
+ {"repo": "nodevorg/studio-models-krea2", "file": "diffusion_models/Krea2-Studio-V1.safetensors", "size": 13492686480},
+ {"repo": "Comfy-Org/Krea-2", "file": "text_encoders/qwen3vl_4b_fp8_scaled.safetensors", "size": 5242467968},
+ {"repo": "Comfy-Org/Krea-2", "file": "vae/qwen_image_vae.safetensors", "size": 253806246}
+]
