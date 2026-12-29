@@ -19,6 +19,9 @@ def run(*args):
 def main():
     base, target, spec_path = sys.argv[1], sys.argv[2], sys.argv[3]
     spec = json.load(open(spec_path))
+    # Unique intermediate tag per CI run: appending directly to :latest
+    # races when two workflow runs overlap and bloats the image.
+    intermediate = target.rsplit(":", 1)[0] + ":build-" + os.environ.get("GITHUB_RUN_ID", "local")
     from huggingface_hub import hf_hub_download
     cur_base = base
     for item in spec:
@@ -56,9 +59,10 @@ def main():
                 tf.add(chunk_path, arcname=f"opt/model-chunks/{os.path.basename(chunk_path)}")
             os.remove(chunk_path)
             print("layer", tar_path, os.path.getsize(tar_path), flush=True)
-            run("crane", "append", "-b", cur_base, "-f", tar_path, "-t", target)
+            run("crane", "append", "-b", cur_base, "-f", tar_path, "-t", intermediate)
             os.remove(tar_path)
-            cur_base = target
+            cur_base = intermediate
+    run("crane", "copy", intermediate, target)
     print("BAKE DONE", target)
 
 if __name__ == "__main__":
