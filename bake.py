@@ -19,6 +19,9 @@ def run(*args):
 def main():
     base, target, spec_path = sys.argv[1], sys.argv[2], sys.argv[3]
     spec = json.load(open(spec_path))
+    # PinkCherry finetune spec bakes to its own image, never overwriting minimax-h3
+    if any("PinkCherry" in i["file"] for i in spec):
+        target = target.replace("/minimax-h3:", "/minimax-h3-pinkcherry:")
     # Unique intermediate tag per CI run: appending directly to :latest
     # races when two workflow runs overlap and bloats the image.
     intermediate = target.rsplit(":", 1)[0] + ":build-" + os.environ.get("GITHUB_RUN_ID", "local")

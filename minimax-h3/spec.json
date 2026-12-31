@@ -1,6 +1,1 @@
-[
- {"repo": "Comfy-Org/MiniMax-H3", "file": "diffusion_models/minimax_h3_fl2va_pruned_w6a8.safetensors", "size": 15983746636},
- {"repo": "Comfy-Org/MiniMax-H3", "file": "vae/minimax_h3_video_vae_int8_convrot.safetensors", "size": 2811065184},
- {"repo": "Comfy-Org/MiniMax-H3", "file": "vae/minimax_h3_audio_vae_fp32.safetensors", "size": 605254808},
- {"repo": "Comfy-Org/MiniMax-H3", "file": "loras/minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors", "size": 1956193000}
-]
+[{"file":"PinkCherry_h3_fl2va_pruned_int8_convrot.safetensors","repo":"cicalooo/Minimax-H3-INT8-converts","size":20970379616},{"file":"vae/minimax_h3_video_vae_int8_convrot.safetensors","repo":"Comfy-Org/MiniMax-H3","size":2811065184},{"file":"vae/minimax_h3_audio_vae_fp32.safetensors","repo":"Comfy-Org/MiniMax-H3","size":605254808},{"file":"loras/minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors","repo":"Comfy-Org/MiniMax-H3","size":1956193000}]
